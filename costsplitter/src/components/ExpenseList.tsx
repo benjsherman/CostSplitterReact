@@ -1,8 +1,8 @@
 import React, { useState } from 'react'
 import { Transactions } from '../models/Transactions'
 import { Transaction } from '../models/Transaction';
-import Table from 'react-bootstrap/Table';
-import Form from 'react-bootstrap/Form'
+import Box from '@mui/material/Box';
+import TextField from '@mui/material/TextField';
 interface TransactionsDataProps {
     transactions: Transactions
 }
@@ -30,8 +30,9 @@ const ExpenseList: React.FC<TransactionsDataProps> = ({ transactions }) => {
         setValue(e.currentTarget.value); // Use currentTarget to reliably access the element
     };
 
-    return (        
-        <Table className='table'>
+    return (     
+        <>
+        <table className='table'>
             <thead>
                 <tr>
                     <th>Date</th>
@@ -42,13 +43,14 @@ const ExpenseList: React.FC<TransactionsDataProps> = ({ transactions }) => {
             <tbody>
                 {Object.entries(trans).map((tran) => (
                     <tr id={tran[0]}>
-                        <td><Form.Control data-key={tran[0]} name="date" id={`date-${tran[0]}`} type="date" size="sm" value={tran[1].dateStr} onChange={handleChange} /></td>
-                        <td><Form.Control data-key={tran[0]} name="description" id={`description-${tran[0]}`} type="text" size="sm" value={tran[1].description} onChange={handleChange} /></td>
-                        <td><Form.Control data-key={tran[0]} name="amount" id={`amount-${tran[0]}`} type="number" size="sm" value={tran[1].amountStr} onChange={handleChange} /></td>
+                        <td><TextField variant="outlined" data-key={tran[0]} name="date" id={`date-${tran[0]}`} type="date" size="sm" value={tran[1].dateStr} onChange={handleChange} /></td>
+                        <td><TextField variant="outlined" data-key={tran[0]} name="description" id={`description-${tran[0]}`} type="text" size="sm" value={tran[1].description} onChange={handleChange} /></td>
+                        <td><TextField variant="outlined" data-key={tran[0]} name="amount" id={`amount-${tran[0]}`} type="number" size="sm" value={tran[1].amountStr} onChange={handleChange} /></td>
                    </tr>
                 ))}
             </tbody>
-        </Table>
+            </table>
+        </>
     )
 };
 export default ExpenseList;
