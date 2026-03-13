@@ -1,16 +1,14 @@
-import { dinero, add, type Dinero, toDecimal } from 'dinero.js';
-import { USD } from 'dinero.js/currencies';
 import { Transaction } from './Transaction.ts';
 
 export class Transactions {
     transactions: Record<string,Transaction>;
-    get total(): string {
+    get total(): number {
 
-        let totalAmount = dinero({ amount: 0, currency: USD })
+        let totalAmount = 0;
         for (const t of Object.entries(this.transactions)) {
-            totalAmount = add(totalAmount, t[1].amount);
+            totalAmount = totalAmount + t[1].amount;
         }
-        let amt = toDecimal(totalAmount);
+        let amt = totalAmount;
         return amt;
     }
 

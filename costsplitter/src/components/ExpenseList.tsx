@@ -1,55 +1,137 @@
 import React, { useState } from 'react'
 import { Transactions } from '../models/Transactions'
 import { Transaction } from '../models/Transaction';
-import Box from '@mui/material/Box';
-import TextField from '@mui/material/TextField';
+import { DataGrid, GridActionsCellItem, GridActionsCell, GridDeleteIcon } from '@mui/x-data-grid';
+import Button from '@mui/material/Button';
+import type { GridColDef, GridRowId, GridRenderCellParams } from '@mui/x-data-grid'; // Use 'import type'
+import DeleteIcon from '@mui/icons-material/Delete';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogActions from '@mui/material/DialogActions';
+
+
 interface TransactionsDataProps {
-    transactions: Transactions
+    transactions: Transactions,
+    handleAddCallback: (trans) => void;
 }
 
-function clickToEdit() {
-    const [text, setText] = useState('');
-    const [isEditing, setIsEditing] = useState(false);
+const ActionHandlersContext = React.createContext<
+    ((id: GridRowId) => void) | undefined
+>(undefined);
 
-    if (isEditing) {
-        return 
+function ActionsCell(props: GridRenderCellParams) {
+    const setActionRowId = React.useContext(ActionHandlersContext);
+
+    if (!setActionRowId) {
+        throw new Error('ActionHandlersContext is empty');
     }
+
+    return (
+        <GridActionsCell {...props}>
+            <GridActionsCellItem
+                label="Delete"
+                showInMenu
+                icon={<DeleteIcon />}
+                onClick={() => setActionRowId(props.id)}
+                closeMenuOnClick={false}
+            />
+        </GridActionsCell>
+    );
 }
-const ExpenseList: React.FC<TransactionsDataProps> = ({ transactions }) => {
-    const trans = (transactions.transactions) as Record<string, Transaction>;
-    const [value, setValue] = useState('');
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const id = e.currentTarget.dataset.key as string;
-        const name = e.currentTarget.name as keyof Transaction;
-        if (id) {
-            trans[id] = trans[id] || {};
-            (trans[id] as any)[name] = e.currentTarget.value;
+const ExpenseList: React.FC<TransactionsDataProps> = ({ transactions, handleAddCallback }) => {
+    const [actionRowId, setActionRowId] = React.useState<GridRowId | null>(null);
+    const deleteActiveRow = React.useCallback(
+        (rowId: GridRowId) => {
+            transactions.removeTransaction(rowId);
+            handleAddCallback(Object.assign(Object.create(Object.getPrototypeOf(transactions)), transactions)); // Force a refresh
         }
-        console.log((trans[id] as any)[name]);
-        setValue(e.currentTarget.value); // Use currentTarget to reliably access the element
+    )
+    const handleAdd = () => {
+        transactions.addTransaction(new Transaction(new Date(), "", 0));
+        handleAddCallback(Object.assign(Object.create(Object.getPrototypeOf(transactions)), transactions)); // Force a refresh
     };
+    const trans = (transactions.transactions) as Record<string, Transaction>;
+    const rows = Object.values(trans);
+    const handleCloseDialog = React.useCallback(() => {
+        setActionRowId(null);
+    }, []);
 
-    return (     
+    const handleConfirmDelete = React.useCallback(() => {
+        deleteActiveRow(actionRowId!);
+        handleCloseDialog();
+    }, [actionRowId, deleteActiveRow, handleCloseDialog]);
+
+    const columns: GridColDef<(typeof rows)[number]>[] = [
+        {
+            field: "",
+            type: "action",
+            renderCell: (params) => ActionsCell(params)
+        },
+        {
+            field: 'timestamp',
+            headerName: 'Date',
+            type: "date",
+            //width: 150,
+            editable: true,
+        },
+        {
+            field: 'description',
+            headerName: 'Description',
+            //width: 150,
+            editable: true,
+        },
+        {
+            field: 'amount',
+            headerName: 'Amount',
+            type: 'number',
+            //width: 110,
+            editable: true,
+        }
+    ];
+    function updateRow(updatedRow: Transaction, originalRow: Transaction) {
+        trans[updatedRow.id] = new Transaction(updatedRow.timestamp, updatedRow.description, updatedRow.amount)
+        handleAddCallback(Object.assign(Object.create(Object.getPrototypeOf(transactions)), transactions)); // Force a refresh
+        return updatedRow;
+    }
+
+    function handleProcessRowUpdateError(error: any) {
+        console.error(error);
+    }
+
+
+    return (
         <>
-        <table className='table'>
-            <thead>
-                <tr>
-                    <th>Date</th>
-                    <th>Description</th>
-                    <th>Amount</th>
-                </tr>
-            </thead>
-            <tbody>
-                {Object.entries(trans).map((tran) => (
-                    <tr id={tran[0]}>
-                        <td><TextField variant="outlined" data-key={tran[0]} name="date" id={`date-${tran[0]}`} type="date" size="sm" value={tran[1].dateStr} onChange={handleChange} /></td>
-                        <td><TextField variant="outlined" data-key={tran[0]} name="description" id={`description-${tran[0]}`} type="text" size="sm" value={tran[1].description} onChange={handleChange} /></td>
-                        <td><TextField variant="outlined" data-key={tran[0]} name="amount" id={`amount-${tran[0]}`} type="number" size="sm" value={tran[1].amountStr} onChange={handleChange} /></td>
-                   </tr>
-                ))}
-            </tbody>
-            </table>
+            <Button variant="contained" onClick={() => handleAdd()}>Add</Button>
+            <ActionHandlersContext.Provider value={setActionRowId}>
+                <DataGrid rows={rows}
+                columns={columns} editMode="row"
+                processRowUpdate={(updatedRow, originalRow) => { return updateRow(updatedRow, originalRow); }}
+                onProcessRowUpdateError={handleProcessRowUpdateError} />
+            </ActionHandlersContext.Provider>
+
+            <Dialog
+                open={actionRowId !== null}
+                onClose={handleCloseDialog}
+                aria-labelledby="alert-dialog-title"
+                aria-describedby="alert-dialog-description"
+            >
+                <DialogTitle id="alert-dialog-title">Delete this user?</DialogTitle>
+                <DialogContent>
+                    <DialogContentText id="alert-dialog-description">
+                        This action cannot be undone.
+                    </DialogContentText>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={handleCloseDialog}>Cancel</Button>
+                    <Button onClick={handleConfirmDelete} color="warning" autoFocus>
+                        Delete
+                    </Button>
+                </DialogActions>
+            </Dialog>
+            <div>{transactions.total}</div>
         </>
     )
 };

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import React, { useState } from 'react'
 import './App.css'
 import { Transactions } from './models/Transactions'
 import { Transaction } from './models/Transaction'
@@ -18,24 +18,13 @@ const darkTheme = createTheme({
     },
 });
 function App() {
-    const [trans, setTrans] = useState(new Transactions([]));
-    const handleAdd = () => {
-        trans.addTransaction(new Transaction(new Date(), "test", 10));
-        setTrans(Object.assign(Object.create(Object.getPrototypeOf(trans)), trans)); // Force a refresh
-    };
-
+    const [trans, setTrans] = useState(new Transactions({}));
   return (
       <>
-
           <ThemeProvider theme={darkTheme}>
               <CssBaseline />
     <NavAppBar></NavAppBar>
-          <div className="card">
-              <Button variant="contained" onClick={() =>  handleAdd()}>
-          total is {trans.total}
-              </Button>
-              <ExpenseList transactions={trans} />
-           </div>
+              <ExpenseList transactions={trans} handleAddCallback={setTrans} />
           </ThemeProvider>
     </>
   )
